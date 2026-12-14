@@ -1,6 +1,3 @@
-// ============================================================
-// EASY SEARCH PAYSANDÚ - APP.JS DEFINITIVO (PARTE 1)
-// ============================================================
 const firebaseConfig = {
   apiKey: "AIzaSyAdcyqX3SR8RHXMaXWcW7kAE59q27-4CQw",
   authDomain: "easy-search-paysandu.firebaseapp.com",
@@ -20,7 +17,6 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 let allProfiles = {};
 let allPosts = [];
 
-// Referencias DOM
 const btnHome = document.getElementById("btnHome");
 const btnAccount = document.getElementById("btnAccount");
 const btnToggleForm = document.getElementById("btnToggleForm");
@@ -73,7 +69,6 @@ function getMonthlyCounts(posts) {
   return counts;
 }
 
-// Escucha en tiempo real de perfiles y publicaciones
 db.collection("profiles").onSnapshot((snapshot) => {
   const loaded = {};
   snapshot.forEach((doc) => {
@@ -219,7 +214,6 @@ function renderFeed() {
     return matchCat && matchSearch;
   });
 
-  // Prioridad por cantidad de publicaciones en los últimos 30 días
   filtered.sort((a, b) => {
     const diff = (counts[b.shopId] || 0) - (counts[a.shopId] || 0);
     return diff !== 0 ? diff : b.createdAt - a.createdAt;
@@ -239,10 +233,7 @@ function renderFeed() {
       return renderPostCard(post, profile, counts[post.shopId] || 0);
     })
     .join("");
-}
-// ============================================================
-// EASY SEARCH PAYSANDÚ - APP.JS DEFINITIVO (PARTE 2)
-// ============================================================
+  }
 window.openShopProfile = function (profileId, scrollToTop = true) {
   const profile = allProfiles[profileId];
   if (!profile) return;
@@ -360,7 +351,6 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-// Eventos de navegación y guardado
 btnHome.addEventListener("click", renderFeed);
 
 btnAccount.addEventListener("click", () => {
@@ -468,4 +458,4 @@ postForm.addEventListener("submit", async (e) => {
 
 filterCategory.addEventListener("change", renderFeed);
 searchInput.addEventListener("input", renderFeed);
-                                   
+          
