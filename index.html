@@ -3,42 +3,51 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Easy Search - Comercios Locales</title>
+  <title>Easy Search - Comercios de Paysandú</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
+    <div class="brand" id="btnHome" role="button" tabindex="0">
       <h1>Easy Search</h1>
-      <span class="subtitle">Fácil de buscar · Comercios locales gratis</span>
+      <span class="subtitle">Comercios locales · Paysandú</span>
     </div>
-    <button id="btnToggleForm" class="btn-primary">+ Publicar</button>
+    <div class="top-actions">
+      <button id="btnAccount" class="btn-secondary">Mi Perfil</button>
+      <button id="btnToggleForm" class="btn-primary">+ Publicar</button>
+    </div>
   </header>
 
   <main class="container">
-    <!-- Buscador rápido (identidad Easy Search) -->
+    <!-- Buscador rápido -->
     <section class="card search-box">
-      <label for="searchInput" class="sr-only">Buscar comercio, producto o rubro</label>
+      <label for="searchInput" class="sr-only">Buscar comercio, producto o barrio</label>
       <input
         type="search"
         id="searchInput"
-        placeholder="Buscá por comercio, producto, promo o rubro..."
+        placeholder="Buscá comercio, producto, barrio o rubro..."
         autocomplete="off"
       />
     </section>
 
-    <!-- Panel para publicar -->
-    <section id="publishPanel" class="card publish-panel hidden">
-      <h2>Publicar en Easy Search</h2>
-      <form id="postForm">
+    <!-- Aviso de sesión activa -->
+    <section id="sessionBar" class="session-bar hidden"></section>
+
+    <!-- Panel de creación/edición de Perfil de Comercio -->
+    <section id="profileFormPanel" class="card publish-panel hidden">
+      <h2>Perfil de Comercio en Easy Search</h2>
+      <p class="helper-text">
+        Creá tu perfil una sola vez. Si todavía no estás en Google Maps, dejá el campo vacío y te generamos el enlace para que tus clientes te encuentren y califiquen.
+      </p>
+      <form id="profileForm">
         <label>
           Nombre del comercio
-          <input type="text" id="shopName" placeholder="Ej: Carnicería El Buen Corte" required />
+          <input type="text" id="profName" placeholder="Ej: Panadería La Espiga" required />
         </label>
 
         <label>
-          Rubro / Categoría
-          <select id="shopCategory">
+          Rubro
+          <select id="profCategory">
             <option value="Gastronomía">Gastronomía</option>
             <option value="Indumentaria">Indumentaria</option>
             <option value="Servicios">Servicios</option>
@@ -48,18 +57,44 @@
         </label>
 
         <label>
+          Dirección / Zona en Paysandú
+          <input type="text" id="profAddress" placeholder="Ej: 18 de Julio 1234, Paysandú" required />
+        </label>
+
+        <label>
+          WhatsApp (con código de país, sin +)
+          <input type="tel" id="profWhatsapp" placeholder="Ej: 59899123456" required />
+        </label>
+
+        <label>
+          Enlace directo a Google Maps (opcional)
+          <input type="url" id="profMapsUrl" placeholder="https://maps.google.com/..." />
+        </label>
+
+        <label>
+          Breve presentación del comercio
+          <textarea id="profBio" rows="2" placeholder="Horarios, envíos o especialidad..."></textarea>
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Guardar Perfil</button>
+          <button type="button" id="btnCancelProfile" class="btn-secondary">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Panel para publicar oferta/foto -->
+    <section id="publishPanel" class="card publish-panel hidden">
+      <h2>Nueva publicación</h2>
+      <form id="postForm">
+        <label>
           Descripción de la promo o producto
-          <textarea id="postText" rows="3" placeholder="Contá tu oferta, horario o novedad..." required></textarea>
+          <textarea id="postText" rows="3" placeholder="Contá tu oferta, precio o novedad..." required></textarea>
         </label>
 
         <label>
           Foto del producto (galería o cámara)
           <input type="file" id="postImage" accept="image/*" required />
-        </label>
-
-        <label>
-          WhatsApp de contacto (con código de país, sin +)
-          <input type="tel" id="shopWhatsapp" placeholder="Ej: 59899123456" required />
         </label>
 
         <div class="form-actions">
@@ -69,35 +104,37 @@
       </form>
     </section>
 
-    <!-- Filtros y regla de visibilidad -->
-    <section class="filters-bar">
-      <div class="filter-group">
-        <label for="filterCategory">Rubro:</label>
-        <select id="filterCategory">
-          <option value="TODOS">Todos</option>
-          <option value="Gastronomía">Gastronomía</option>
-          <option value="Indumentaria">Indumentaria</option>
-          <option value="Servicios">Servicios</option>
-          <option value="Almacén">Almacén y Súper</option>
-          <option value="Otro">Otro rubro</option>
-        </select>
-      </div>
-      <div class="rule-badge" title="Quien publica más fotos al mes siempre aparece primero">
-        Prioridad: +fotos/mes = +visible
-      </div>
-    </section>
+    <!-- Vista pública de Perfil de un Comercio (se abre al tocar su nombre) -->
+    <section id="shopProfileView" class="hidden"></section>
 
-    <!-- Ranking de actividad mensual -->
-    <section class="card ranking-box">
-      <h3>Top Activos del Mes (Últimos 30 días)</h3>
-      <ul id="rankingList" class="ranking-list"></ul>
-    </section>
+    <!-- Vista principal del Muro -->
+    <div id="mainFeedView">
+      <section class="filters-bar">
+        <div class="filter-group">
+          <label for="filterCategory">Rubro:</label>
+          <select id="filterCategory">
+            <option value="TODOS">Todos</option>
+            <option value="Gastronomía">Gastronomía</option>
+            <option value="Indumentaria">Indumentaria</option>
+            <option value="Servicios">Servicios</option>
+            <option value="Almacén">Almacén y Súper</option>
+            <option value="Otro">Otro rubro</option>
+          </select>
+        </div>
+        <div class="rule-badge" title="Quien publica más fotos al mes siempre aparece primero">
+          Prioridad: +fotos/mes = +visible
+        </div>
+      </section>
 
-    <!-- Muro principal -->
-    <section id="feedContainer" class="feed-container"></section>
+      <section class="card ranking-box">
+        <h3>Top Activos del Mes (Tocá un nombre para ver su perfil)</h3>
+        <ul id="rankingList" class="ranking-list"></ul>
+      </section>
+
+      <section id="feedContainer" class="feed-container"></section>
+    </div>
   </main>
 
   <script src="app.js"></script>
 </body>
-  </html>
-  
+</html>
