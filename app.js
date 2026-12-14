@@ -1,23 +1,22 @@
 // ============================================================
-// 1. PEGÁ ACÁ TU CONFIGURACIÓN DE FIREBASE (Console > Project Settings)
+// EASY SEARCH PAYSANDÚ - APP.JS DEFINITIVO (PARTE 1)
 // ============================================================
 const firebaseConfig = {
-  apiKey: "TU_API_KEY",
-  authDomain: "TU_PROYECTO.firebaseapp.com",
-  projectId: "TU_PROYECTO",
-  storageBucket: "TU_PROYECTO.appspot.com",
-  messagingSenderId: "TU_SENDER_ID",
-  appId: "TU_APP_ID"
+  apiKey: "AIzaSyAdcyqX3SR8RHXMaXWcW7kAE59q27-4CQw",
+  authDomain: "easy-search-paysandu.firebaseapp.com",
+  projectId: "easy-search-paysandu",
+  storageBucket: "easy-search-paysandu.firebasestorage.app",
+  messagingSenderId: "466878969351",
+  appId: "1:466878969351:web:47517a9ef6fc338d161ca2",
+  measurementId: "G-GB23XZ9N6M"
 };
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
-// Guardamos en el celular solo el ID del perfil propio para mantener la sesión
 const LOCAL_PROFILE_ID_KEY = "easy_search_my_profile_id";
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-// Estado en memoria sincronizado en tiempo real con la nube
 let allProfiles = {};
 let allPosts = [];
 
@@ -74,9 +73,7 @@ function getMonthlyCounts(posts) {
   return counts;
 }
 
-// ============================================================
-// 2. ESCUCHA EN TIEMPO REAL DEL BACKEND REAL (FIRESTORE)
-// ============================================================
+// Escucha en tiempo real de perfiles y publicaciones
 db.collection("profiles").onSnapshot((snapshot) => {
   const loaded = {};
   snapshot.forEach((doc) => {
@@ -191,7 +188,6 @@ function renderFeed() {
   const selectedCategory = filterCategory.value;
   const query = searchInput.value.trim().toLowerCase();
 
-  // Ranking real de perfiles más activos en Paysandú
   const sortedProfileIds = Object.keys(allProfiles).sort(
     (a, b) => (counts[b] || 0) - (counts[a] || 0)
   );
@@ -244,7 +240,9 @@ function renderFeed() {
     })
     .join("");
 }
-
+// ============================================================
+// EASY SEARCH PAYSANDÚ - APP.JS DEFINITIVO (PARTE 2)
+// ============================================================
 window.openShopProfile = function (profileId, scrollToTop = true) {
   const profile = allProfiles[profileId];
   if (!profile) return;
@@ -332,9 +330,6 @@ window.submitComment = async function (event, postId) {
   input.value = "";
 };
 
-// ============================================================
-// 3. COMPRESIÓN AUTOMÁTICA DE IMAGEN PARA BASE DE DATOS GRATUITA
-// ============================================================
 function compressImageFile(file, maxWidth = 720, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -365,7 +360,7 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-// Eventos
+// Eventos de navegación y guardado
 btnHome.addEventListener("click", renderFeed);
 
 btnAccount.addEventListener("click", () => {
@@ -414,7 +409,7 @@ profileForm.addEventListener("submit", async (e) => {
     updateSessionUI();
     renderFeed();
   } catch (err) {
-    alert("Error al guardar el perfil. Revisá la configuración de Firebase.");
+    alert("Error al guardar el perfil. Revisá Firestore y tu conexión.");
     console.error(err);
   } finally {
     btn.disabled = false;
@@ -463,7 +458,7 @@ postForm.addEventListener("submit", async (e) => {
     postForm.reset();
     publishPanel.classList.add("hidden");
   } catch (err) {
-    alert("No se pudo publicar. Verificá tu conexión y Firebase.");
+    alert("No se pudo publicar. Verificá tu conexión y Firestore.");
     console.error(err);
   } finally {
     btn.disabled = false;
@@ -473,3 +468,4 @@ postForm.addEventListener("submit", async (e) => {
 
 filterCategory.addEventListener("change", renderFeed);
 searchInput.addEventListener("input", renderFeed);
+                                   
