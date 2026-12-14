@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Easy Search - Comercios de Paysandú</title>
+  <title>Easy Search - Comercios y Trabajo en Paysandú</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand" id="btnHome" role="button" tabindex="0">
       <h1>Easy Search</h1>
-      <span class="subtitle">Comercios locales · Paysandú</span>
+      <span class="subtitle">Comercios y Trabajo · Paysandú</span>
     </div>
     <div class="top-actions">
       <button id="btnAccount" class="btn-secondary">Mi Perfil</button>
@@ -21,48 +21,49 @@
   <main class="container">
     <!-- Buscador rápido -->
     <section class="card search-box">
-      <label for="searchInput" class="sr-only">Buscar comercio, producto o barrio</label>
+      <label for="searchInput" class="sr-only">Buscar comercio, oficio, trabajo o barrio</label>
       <input
         type="search"
         id="searchInput"
-        placeholder="Buscá comercio, producto, barrio o rubro..."
+        placeholder="Buscá trabajo, oficios, comercios o barrios..."
         autocomplete="off"
       />
     </section>
 
-    <!-- Aviso de sesión activa -->
+    <!-- Barra de sesión activa -->
     <section id="sessionBar" class="session-bar hidden"></section>
 
-    <!-- Panel de creación/edición de Perfil de Comercio -->
+    <!-- Formulario de Perfil (Comercio o Trabajador/Oficio) -->
     <section id="profileFormPanel" class="card publish-panel hidden">
-      <h2>Perfil de Comercio en Easy Search</h2>
+      <h2>Tu Perfil en Easy Search Paysandú</h2>
       <p class="helper-text">
-        Creá tu perfil una sola vez. Si todavía no estás en Google Maps, dejá el campo vacío y te generamos el enlace para que tus clientes te encuentren y califiquen.
+        Creá tu perfil como comercio, trabajador independiente u oficio. Todo lo que publiques se guarda en la nube para toda la comunidad de Paysandú.
       </p>
       <form id="profileForm">
         <label>
-          Nombre del comercio
-          <input type="text" id="profName" placeholder="Ej: Panadería La Espiga" required />
+          Nombre del comercio o tu nombre / oficio
+          <input type="text" id="profName" placeholder="Ej: Carlos Martínez - Electricista / Herrería" required />
         </label>
 
         <label>
-          Rubro
+          Categoría principal
           <select id="profCategory">
+            <option value="Trabajo y Oficios">Trabajo y Oficios</option>
+            <option value="Servicios">Servicios</option>
             <option value="Gastronomía">Gastronomía</option>
             <option value="Indumentaria">Indumentaria</option>
-            <option value="Servicios">Servicios</option>
             <option value="Almacén">Almacén y Súper</option>
             <option value="Otro">Otro rubro</option>
           </select>
         </label>
 
         <label>
-          Dirección / Zona en Paysandú
-          <input type="text" id="profAddress" placeholder="Ej: 18 de Julio 1234, Paysandú" required />
+          Barrio o dirección en Paysandú
+          <input type="text" id="profAddress" placeholder="Ej: Zona Centro / Barrio Nuevo Paysandú" required />
         </label>
 
         <label>
-          WhatsApp (con código de país, sin +)
+          WhatsApp de contacto (con 598, sin +)
           <input type="tel" id="profWhatsapp" placeholder="Ej: 59899123456" required />
         </label>
 
@@ -72,69 +73,78 @@
         </label>
 
         <label>
-          Breve presentación del comercio
-          <textarea id="profBio" rows="2" placeholder="Horarios, envíos o especialidad..."></textarea>
+          ¿Qué ofrecés o qué trabajo buscás?
+          <textarea id="profBio" rows="2" placeholder="Contá tu experiencia, horarios o especialidad..."></textarea>
         </label>
 
         <div class="form-actions">
-          <button type="submit" class="btn-primary">Guardar Perfil</button>
+          <button type="submit" id="btnSaveProfile" class="btn-primary">Guardar Perfil Real</button>
           <button type="button" id="btnCancelProfile" class="btn-secondary">Cancelar</button>
         </div>
       </form>
     </section>
 
-    <!-- Panel para publicar oferta/foto -->
+    <!-- Formulario para publicar oferta o servicio -->
     <section id="publishPanel" class="card publish-panel hidden">
-      <h2>Nueva publicación</h2>
+      <h2>Nueva publicación en vivo</h2>
       <form id="postForm">
         <label>
-          Descripción de la promo o producto
-          <textarea id="postText" rows="3" placeholder="Contá tu oferta, precio o novedad..." required></textarea>
+          Descripción de tu servicio, oferta o búsqueda laboral
+          <textarea id="postText" rows="3" placeholder="Ej: Disponible para trabajos de albañilería, pintura o mantenimiento en Paysandú..." required></textarea>
         </label>
 
         <label>
-          Foto del producto (galería o cámara)
+          Foto del trabajo, producto o tarjeta (galería o cámara)
           <input type="file" id="postImage" accept="image/*" required />
         </label>
 
         <div class="form-actions">
-          <button type="submit" class="btn-primary">Publicar ahora</button>
+          <button type="submit" id="btnSubmitPost" class="btn-primary">Publicar ahora</button>
           <button type="button" id="btnCancelForm" class="btn-secondary">Cancelar</button>
         </div>
       </form>
     </section>
 
-    <!-- Vista pública de Perfil de un Comercio (se abre al tocar su nombre) -->
+    <!-- Vista de Perfil público -->
     <section id="shopProfileView" class="hidden"></section>
 
     <!-- Vista principal del Muro -->
     <div id="mainFeedView">
       <section class="filters-bar">
         <div class="filter-group">
-          <label for="filterCategory">Rubro:</label>
+          <label for="filterCategory">Filtrar:</label>
           <select id="filterCategory">
             <option value="TODOS">Todos</option>
+            <option value="Trabajo y Oficios">Trabajo y Oficios</option>
+            <option value="Servicios">Servicios</option>
             <option value="Gastronomía">Gastronomía</option>
             <option value="Indumentaria">Indumentaria</option>
-            <option value="Servicios">Servicios</option>
             <option value="Almacén">Almacén y Súper</option>
             <option value="Otro">Otro rubro</option>
           </select>
         </div>
-        <div class="rule-badge" title="Quien publica más fotos al mes siempre aparece primero">
-          Prioridad: +fotos/mes = +visible
+        <div class="rule-badge" title="Quien publica más en los últimos 30 días tiene máxima visibilidad">
+          Prioridad: +actividad/mes = +visible
         </div>
       </section>
 
       <section class="card ranking-box">
-        <h3>Top Activos del Mes (Tocá un nombre para ver su perfil)</h3>
-        <ul id="rankingList" class="ranking-list"></ul>
+        <h3>Más activos en Paysandú (Últimos 30 días)</h3>
+        <ul id="rankingList" class="ranking-list">
+          <li>Cargando perfiles reales...</li>
+        </ul>
       </section>
 
-      <section id="feedContainer" class="feed-container"></section>
+      <section id="feedContainer" class="feed-container">
+        <div class="card"><p>Conectando con el muro en vivo de Paysandú...</p></div>
+      </section>
     </div>
   </main>
 
+  <!-- Firebase SDK (compatibilidad directa sin compilador) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="app.js"></script>
 </body>
-</html>
+        </html>
+          
