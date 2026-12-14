@@ -1,12 +1,10 @@
 :root {
-  /* Colores clásicos solicitados */
-  --fb-blue: #1877F2;      /* Azul clásico de Facebook */
-  --ig-red: #E1306C;       /* Rojo clásico de Instagram */
-  --snap-yellow: #FFFC00;  /* Amarillo clásico de Snapchat */
-  --wa-green: #25D366;     /* Verde clásico de WhatsApp */
-  --x-black: #000000;      /* Negro clásico de X */
+  --fb-blue: #1877F2;      /* Azul clásico Facebook */
+  --ig-red: #E1306C;       /* Rojo clásico Instagram */
+  --snap-yellow: #FFFC00;  /* Amarillo clásico Snapchat */
+  --wa-green: #25D366;     /* Verde clásico WhatsApp */
+  --x-black: #000000;      /* Negro clásico X */
 
-  /* Superficies y textos de apoyo */
   --bg: #f0f2f5;
   --surface: #ffffff;
   --text: #000000;
@@ -24,7 +22,7 @@
 body {
   background-color: var(--bg);
   color: var(--text);
-  padding-bottom: 44px;
+  padding-bottom: 48px;
 }
 
 .sr-only {
@@ -33,51 +31,83 @@ body {
   height: 1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
 }
 
-/* Barra superior con azul Facebook y acento negro X */
+/* Barra superior */
 .topbar {
   background: var(--x-black);
   border-bottom: 3px solid var(--fb-blue);
-  padding: 14px 16px;
+  padding: 12px 14px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   position: sticky;
   top: 0;
   z-index: 100;
 }
 
+.brand {
+  cursor: pointer;
+}
+
 .brand h1 {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   color: var(--fb-blue);
-  letter-spacing: -0.3px;
 }
 
 .brand .subtitle {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: #e5e5e5;
   display: block;
+}
+
+.top-actions {
+  display: flex;
+  gap: 6px;
 }
 
 .container {
   max-width: 600px;
   margin: 0 auto;
-  padding: 14px;
+  padding: 12px;
 }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 16px;
+  padding: 15px;
   margin-bottom: 14px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 }
 
 .hidden {
-  display: none;
+  display: none !important;
+}
+
+.helper-text {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-bottom: 12px;
+  line-height: 1.35;
+}
+
+/* Sesión activa */
+.session-bar {
+  background: var(--x-black);
+  color: #ffffff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.session-bar span strong {
+  color: var(--snap-yellow);
 }
 
 /* Buscador */
@@ -92,23 +122,21 @@ body {
   border-radius: 8px;
   padding: 10px 12px;
   font-size: 0.95rem;
-  color: var(--text);
-  background: #fafafa;
-}
-
-.search-box input:focus {
-  outline: 2px solid var(--fb-blue);
-  background: var(--surface);
 }
 
 /* Botones */
-button {
+button, .btn-link {
   border: none;
   border-radius: 8px;
-  padding: 10px 14px;
+  padding: 9px 12px;
   font-weight: 700;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 
 .btn-primary {
@@ -116,29 +144,44 @@ button {
   color: #ffffff;
 }
 
-.btn-primary:active {
-  background: var(--x-black);
-}
-
 .btn-secondary {
-  background: var(--x-black);
+  background: #27272a;
   color: #ffffff;
+  border: 1px solid #3f3f46;
 }
 
-/* Formulario */
+.btn-maps {
+  background: var(--snap-yellow);
+  color: var(--x-black);
+  border: 1px solid var(--x-black);
+  font-weight: 800;
+}
+
+.btn-whatsapp {
+  background: var(--wa-green);
+  color: var(--x-black);
+  font-weight: 800;
+}
+
+.btn-comment-toggle {
+  background: var(--bg);
+  color: var(--x-black);
+  border: 1px solid var(--border);
+}
+
+/* Formularios */
 .publish-panel {
   border-top: 4px solid var(--ig-red);
 }
 
 .publish-panel h2 {
   font-size: 1.05rem;
-  margin-bottom: 12px;
-  color: var(--x-black);
+  margin-bottom: 10px;
 }
 
 form label {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 700;
   margin-bottom: 10px;
 }
@@ -151,54 +194,50 @@ form textarea {
   padding: 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  font-size: 0.95rem;
-  color: var(--text);
+  font-size: 0.92rem;
 }
 
 .form-actions {
   display: flex;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
-/* Filtros y distintivo amarillo Snapchat */
+/* Filtros y Ranking */
 .filters-bar {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .filter-group select {
-  padding: 7px 10px;
+  padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid var(--x-black);
   background: var(--surface);
-  color: var(--x-black);
   font-weight: 600;
 }
 
 .rule-badge {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   background: var(--snap-yellow);
   color: var(--x-black);
   border: 1px solid var(--x-black);
-  padding: 6px 10px;
+  padding: 5px 10px;
   border-radius: 20px;
   font-weight: 800;
 }
 
-/* Ranking con rojo Instagram y amarillo Snapchat */
 .ranking-box {
   border-left: 4px solid var(--ig-red);
 }
 
 .ranking-box h3 {
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   margin-bottom: 8px;
-  color: var(--x-black);
 }
 
 .ranking-list {
@@ -208,13 +247,12 @@ form textarea {
   gap: 6px;
 }
 
-.ranking-list li {
+.ranking-list li button {
   background: var(--x-black);
   color: var(--snap-yellow);
   padding: 5px 10px;
   border-radius: 20px;
   font-size: 0.78rem;
-  font-weight: 700;
 }
 
 /* Tarjetas del muro */
@@ -226,12 +264,23 @@ form textarea {
   margin-bottom: 10px;
 }
 
-.shop-info h4 {
-  font-size: 1.02rem;
-  color: var(--x-black);
+.shop-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 1.04rem;
+  font-weight: 800;
+  color: var(--fb-blue);
+  text-align: left;
+  cursor: pointer;
+}
+
+.shop-link-btn:hover {
+  text-decoration: underline;
 }
 
 .shop-meta {
+  display: block;
   font-size: 0.78rem;
   color: var(--muted);
   font-weight: 600;
@@ -240,9 +289,9 @@ form textarea {
 .activity-badge {
   background: var(--ig-red);
   color: #ffffff;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 800;
-  padding: 4px 9px;
+  padding: 4px 8px;
   border-radius: 6px;
   white-space: nowrap;
 }
@@ -254,39 +303,91 @@ form textarea {
   border-radius: 8px;
   margin-bottom: 10px;
   border: 1px solid var(--border);
-  background: #e5e5e5;
 }
 
 .post-text {
   font-size: 0.95rem;
   line-height: 1.42;
   margin-bottom: 12px;
-  color: var(--text);
 }
 
-.post-footer {
+.post-actions {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
   border-top: 1px solid var(--border);
   padding-top: 10px;
 }
 
-.btn-like {
-  background: var(--snap-yellow);
-  color: var(--x-black);
-  border: 1px solid var(--x-black);
-  padding: 8px 12px;
+.post-actions > * {
+  flex: 1 1 auto;
+}
+
+/* Sección de comentarios */
+.comments-box {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.comment-list {
+  list-style: none;
+  margin-bottom: 8px;
+}
+
+.comment-item {
+  background: var(--bg);
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin-bottom: 6px;
   font-size: 0.85rem;
 }
 
-.btn-whatsapp {
-  background: var(--wa-green);
+.comment-item strong {
   color: var(--x-black);
-  text-decoration: none;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 800;
 }
+
+.comment-form {
+  display: flex;
+  gap: 6px;
+}
+
+.comment-form input {
+  flex: 1;
+  margin-top: 0;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
+
+/* Perfil público de comercio */
+.profile-header-card {
+  border-top: 5px solid var(--fb-blue);
+}
+
+.profile-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.profile-bio {
+  margin: 10px 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.maps-cta-banner {
+  background: #fefce8;
+  border: 1px solid var(--x-black);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 12px 0;
+  font-size: 0.82rem;
+}
+
+.maps-cta-banner strong {
+  display: block;
+  margin-bottom: 4px;
+  }
+  
