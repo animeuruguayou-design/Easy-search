@@ -1,7 +1,25 @@
-const STORAGE_POSTS = "easy_search_posts_v2";
-const STORAGE_SHOPS = "easy_search_shops_v2";
-const STORAGE_CURRENT_SHOP = "easy_search_active_shop_v2";
+// ============================================================
+// 1. PEGÁ ACÁ TU CONFIGURACIÓN DE FIREBASE (Console > Project Settings)
+// ============================================================
+const firebaseConfig = {
+  apiKey: "TU_API_KEY",
+  authDomain: "TU_PROYECTO.firebaseapp.com",
+  projectId: "TU_PROYECTO",
+  storageBucket: "TU_PROYECTO.appspot.com",
+  messagingSenderId: "TU_SENDER_ID",
+  appId: "TU_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// Guardamos en el celular solo el ID del perfil propio para mantener la sesión
+const LOCAL_PROFILE_ID_KEY = "easy_search_my_profile_id";
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+// Estado en memoria sincronizado en tiempo real con la nube
+let allProfiles = {};
+let allPosts = [];
 
 // Referencias DOM
 const btnHome = document.getElementById("btnHome");
@@ -24,100 +42,8 @@ const rankingList = document.getElementById("rankingList");
 const filterCategory = document.getElementById("filterCategory");
 const searchInput = document.getElementById("searchInput");
 
-// Inicializar datos de ejemplo en Paysandú
-function initDemoData() {
-  if (!localStorage.getItem(STORAGE_SHOPS)) {
-    const shops = {
-      "panaderia-la-espiga": {
-        id: "panaderia-la-espiga",
-        name: "Panadería La Espiga",
-        category: "Gastronomía",
-        address: "18 de Julio y Setembrino Pereda, Paysandú",
-        whatsapp: "59899000111",
-        mapsUrl: "",
-        bio: "Panadería artesanal y bizcochos calientes todos los días desde las 6:30."
-      },
-      "tienda-urbana-sur": {
-        id: "tienda-urbana-sur",
-        name: "Tienda Urbana Sur",
-        category: "Indumentaria",
-        address: "Leandro Gómez 1120, Paysandú",
-        whatsapp: "59899000222",
-        mapsUrl: "",
-        bio: "Indumentaria urbana, calzado y accesorios con envíos en todo Paysandú."
-      },
-      "taller-express": {
-        id: "taller-express",
-        name: "Taller Express",
-        category: "Servicios",
-        address: "Av. España y Felippone, Paysandú",
-        whatsapp: "59899000333",
-        mapsUrl: "",
-        bio: "Mecánica ligera, cambio de aceite y diagnóstico rápido en el día."
-      }
-    };
-    localStorage.setItem(STORAGE_SHOPS, JSON.stringify(shops));
-  }
-
-  if (!localStorage.getItem(STORAGE_POSTS)) {
-    const now = Date.now();
-    const posts = [];
-
-    for (let i = 1; i <= 10; i++) {
-      posts.push({
-        id: `p-a-${i}`,
-        shopId: "panaderia-la-espiga",
-        text: `Horneada #${i}: bizcochos recién salidos y pan casero en el centro de Paysandú.`,
-        image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&q=80",
-        comments: i === 1 ? [{ author: "Vecino Sanducero", text: "¡Excelentes los bizcochos de queso!" }] : [],
-        createdAt: now - i * 3600 * 1000 * 10
-      });
-    }
-
-    for (let i = 1; i <= 5; i++) {
-      posts.push({
-        id: `p-b-${i}`,
-        shopId: "tienda-urbana-sur",
-        text: `Ingreso #${i}: camperas y championes con descuento contado.`,
-        image: "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600&q=80",
-        comments: [],
-        createdAt: now - i * 3600 * 1000 * 5
-      });
-    }
-
-    for (let i = 1; i <= 2; i++) {
-      posts.push({
-        id: `p-c-${i}`,
-        shopId: "taller-express",
-        text: `Turno #${i}: service rápido y control de frenos antes de salir a ruta.`,
-        image: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=600&q=80",
-        comments: [],
-        createdAt: now - i * 3600 * 1000 * 2
-      });
-    }
-
-    localStorage.setItem(STORAGE_POSTS, JSON.stringify(posts));
-  }
-}
-
-function getShops() {
-  return JSON.parse(localStorage.getItem(STORAGE_SHOPS) || "{}");
-}
-
-function saveShops(shops) {
-  localStorage.setItem(STORAGE_SHOPS, JSON.stringify(shops));
-}
-
-function getPosts() {
-  return JSON.parse(localStorage.getItem(STORAGE_POSTS) || "[]");
-}
-
-function savePosts(posts) {
-  localStorage.setItem(STORAGE_POSTS, JSON.stringify(posts));
-}
-
-function getCurrentShopId() {
-  return localStorage.getItem(STORAGE_CURRENT_SHOP) || "";
+function getMyProfileId() {
+  return localStorage.getItem(LOCAL_PROFILE_ID_KEY) || "";
 }
 
 function slugify(text) {
@@ -129,16 +55,14 @@ function slugify(text) {
     .replace(/(^-|-$)/g, "");
 }
 
-// Genera URL para calificar/buscar el comercio en Google Maps Paysandú
-function buildGoogleMapsUrl(shop) {
-  if (shop.mapsUrl && shop.mapsUrl.startsWith("http")) {
-    return shop.mapsUrl;
+function buildGoogleMapsUrl(profile) {
+  if (profile.mapsUrl && profile.mapsUrl.startsWith("http")) {
+    return profile.mapsUrl;
   }
-  const query = encodeURIComponent(`${shop.name} ${shop.address || "Paysandú Uruguay"}`);
+  const query = encodeURIComponent(`${profile.name} ${profile.address || "Paysandú Uruguay"}`);
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
 }
 
-// Conteo de publicaciones en últimos 30 días por comercio
 function getMonthlyCounts(posts) {
   const cutoff = Date.now() - THIRTY_DAYS_MS;
   const counts = {};
@@ -150,16 +74,48 @@ function getMonthlyCounts(posts) {
   return counts;
 }
 
-function updateSessionUI() {
-  const shops = getShops();
-  const currentId = getCurrentShopId();
-  const activeShop = shops[currentId];
+// ============================================================
+// 2. ESCUCHA EN TIEMPO REAL DEL BACKEND REAL (FIRESTORE)
+// ============================================================
+db.collection("profiles").onSnapshot((snapshot) => {
+  const loaded = {};
+  snapshot.forEach((doc) => {
+    loaded[doc.id] = { id: doc.id, ...doc.data() };
+  });
+  allProfiles = loaded;
+  updateSessionUI();
+  renderCurrentView();
+});
 
-  if (activeShop) {
+db.collection("posts")
+  .orderBy("createdAt", "desc")
+  .onSnapshot((snapshot) => {
+    const loaded = [];
+    snapshot.forEach((doc) => {
+      loaded.push({ id: doc.id, ...doc.data() });
+    });
+    allPosts = loaded;
+    renderCurrentView();
+  });
+
+function renderCurrentView() {
+  const openProfileId = shopProfileView.dataset.currentProfile;
+  if (!shopProfileView.classList.contains("hidden") && openProfileId) {
+    openShopProfile(openProfileId, false);
+  } else {
+    renderFeed();
+  }
+}
+
+function updateSessionUI() {
+  const myId = getMyProfileId();
+  const me = allProfiles[myId];
+
+  if (me) {
     sessionBar.classList.remove("hidden");
     sessionBar.innerHTML = `
-      <span>Conectado como: <strong>${escapeHtml(activeShop.name)}</strong></span>
-      <button class="btn-secondary" style="padding:4px 8px;font-size:0.75rem;" onclick="openShopProfile('${activeShop.id}')">Ver mi perfil</button>
+      <span>Perfil activo: <strong>${escapeHtml(me.name)}</strong></span>
+      <button class="btn-secondary" style="padding:4px 8px;font-size:0.75rem;" onclick="openShopProfile('${me.id}')">Ver mi perfil</button>
     `;
     btnAccount.textContent = "Editar Perfil";
   } else {
@@ -168,15 +124,14 @@ function updateSessionUI() {
   }
 }
 
-// Renderizar tarjeta individual (reutilizada en Muro y en Perfil de Comercio)
-function renderPostCard(post, shop, monthlyCount) {
+function renderPostCard(post, profile, monthlyCount) {
   const dateLabel = new Date(post.createdAt).toLocaleDateString("es-UY", {
     day: "2-digit",
     month: "short"
   });
-  const mapsUrl = buildGoogleMapsUrl(shop);
+  const mapsUrl = buildGoogleMapsUrl(profile);
   const waMsg = encodeURIComponent(
-    `Hola ${shop.name}, vi tu publicación en Easy Search: "${post.text}"`
+    `Hola ${profile.name}, vi tu publicación en Easy Search Paysandú: "${post.text}"`
   );
   const comments = post.comments || [];
 
@@ -193,15 +148,15 @@ function renderPostCard(post, shop, monthlyCount) {
     <article class="card">
       <div class="post-header">
         <div>
-          <button class="shop-link-btn" onclick="openShopProfile('${shop.id}')">
-            ${escapeHtml(shop.name)}
+          <button class="shop-link-btn" onclick="openShopProfile('${profile.id}')">
+            ${escapeHtml(profile.name)}
           </button>
-          <span class="shop-meta">${escapeHtml(shop.category)} · ${escapeHtml(shop.address)} · ${dateLabel}</span>
+          <span class="shop-meta">${escapeHtml(profile.category)} · ${escapeHtml(profile.address)} · ${dateLabel}</span>
         </div>
-        <span class="activity-badge">${monthlyCount} fotos/mes</span>
+        <span class="activity-badge">${monthlyCount} pub/mes</span>
       </div>
 
-      <img class="post-image" src="${post.image}" alt="${escapeHtml(shop.name)}" loading="lazy" />
+      <img class="post-image" src="${post.image}" alt="${escapeHtml(profile.name)}" loading="lazy" />
       <p class="post-text">${escapeHtml(post.text)}</p>
 
       <div class="post-actions">
@@ -211,7 +166,7 @@ function renderPostCard(post, shop, monthlyCount) {
         <a class="btn-link btn-maps" href="${mapsUrl}" target="_blank" rel="noopener">
           ★ Estrellas Maps
         </a>
-        <a class="btn-link btn-whatsapp" href="https://wa.me/${shop.whatsapp}?text=${waMsg}" target="_blank" rel="noopener">
+        <a class="btn-link btn-whatsapp" href="https://wa.me/${profile.whatsapp}?text=${waMsg}" target="_blank" rel="noopener">
           WhatsApp
         </a>
       </div>
@@ -219,7 +174,7 @@ function renderPostCard(post, shop, monthlyCount) {
       <div id="comments-${post.id}" class="comments-box hidden">
         <ul class="comment-list">${commentsHtml}</ul>
         <form class="comment-form" onsubmit="submitComment(event, '${post.id}')">
-          <input type="text" id="input-comment-${post.id}" placeholder="Escribí un comentario o consulta..." required />
+          <input type="text" id="input-comment-${post.id}" placeholder="Escribí una consulta o comentario..." required />
           <button type="submit" class="btn-primary">Enviar</button>
         </form>
       </div>
@@ -227,116 +182,126 @@ function renderPostCard(post, shop, monthlyCount) {
   `;
 }
 
-// Renderizar Muro Principal
 function renderFeed() {
   shopProfileView.classList.add("hidden");
+  shopProfileView.dataset.currentProfile = "";
   mainFeedView.classList.remove("hidden");
 
-  const shops = getShops();
-  const posts = getPosts();
-  const counts = getMonthlyCounts(posts);
+  const counts = getMonthlyCounts(allPosts);
   const selectedCategory = filterCategory.value;
   const query = searchInput.value.trim().toLowerCase();
 
-  // Top activos tocables para ir al perfil
-  const sortedShopIds = Object.keys(shops).sort(
+  // Ranking real de perfiles más activos en Paysandú
+  const sortedProfileIds = Object.keys(allProfiles).sort(
     (a, b) => (counts[b] || 0) - (counts[a] || 0)
   );
 
-  rankingList.innerHTML = sortedShopIds
-    .slice(0, 6)
-    .map((id, idx) => {
-      const s = shops[id];
-      const c = counts[id] || 0;
-      return `<li><button onclick="openShopProfile('${id}')">#${idx + 1} ${escapeHtml(s.name)} (${c}/mes)</button></li>`;
-    })
-    .join("");
+  if (sortedProfileIds.length === 0) {
+    rankingList.innerHTML = `<li>Sé el primero en crear tu perfil en Paysandú</li>`;
+  } else {
+    rankingList.innerHTML = sortedProfileIds
+      .slice(0, 8)
+      .map((id, idx) => {
+        const p = allProfiles[id];
+        const c = counts[id] || 0;
+        return `<li><button onclick="openShopProfile('${id}')">#${idx + 1} ${escapeHtml(p.name)} (${c}/mes)</button></li>`;
+      })
+      .join("");
+  }
 
-  const filtered = posts.filter((post) => {
-    const shop = shops[post.shopId];
-    if (!shop) return false;
-    const matchCat = selectedCategory === "TODOS" || shop.category === selectedCategory;
+  const filtered = allPosts.filter((post) => {
+    const profile = allProfiles[post.shopId];
+    if (!profile) return false;
+    const matchCat = selectedCategory === "TODOS" || profile.category === selectedCategory;
     const matchSearch =
       !query ||
-      shop.name.toLowerCase().includes(query) ||
-      shop.address.toLowerCase().includes(query) ||
-      shop.category.toLowerCase().includes(query) ||
+      profile.name.toLowerCase().includes(query) ||
+      profile.address.toLowerCase().includes(query) ||
+      profile.category.toLowerCase().includes(query) ||
+      (profile.bio || "").toLowerCase().includes(query) ||
       post.text.toLowerCase().includes(query);
     return matchCat && matchSearch;
   });
 
-  // Ordenar: más fotos en el mes primero
+  // Prioridad por cantidad de publicaciones en los últimos 30 días
   filtered.sort((a, b) => {
     const diff = (counts[b.shopId] || 0) - (counts[a.shopId] || 0);
     return diff !== 0 ? diff : b.createdAt - a.createdAt;
   });
 
   if (filtered.length === 0) {
-    feedContainer.innerHTML = `<div class="card"><p>No hay comercios o publicaciones para esa búsqueda.</p></div>`;
+    feedContainer.innerHTML = `
+      <div class="card">
+        <p>Todavía no hay publicaciones en esta categoría. ¡Creá tu perfil y publicá gratis para aparecer primero en Paysandú!</p>
+      </div>`;
     return;
   }
 
   feedContainer.innerHTML = filtered
     .map((post) => {
-      const shop = shops[post.shopId];
-      return renderPostCard(post, shop, counts[post.shopId] || 0);
+      const profile = allProfiles[post.shopId];
+      return renderPostCard(post, profile, counts[post.shopId] || 0);
     })
     .join("");
 }
 
-// Abrir vista de Perfil de Comercio
-window.openShopProfile = function (shopId) {
-  const shops = getShops();
-  const shop = shops[shopId];
-  if (!shop) return;
+window.openShopProfile = function (profileId, scrollToTop = true) {
+  const profile = allProfiles[profileId];
+  if (!profile) return;
 
-  const posts = getPosts();
-  const counts = getMonthlyCounts(posts);
-  const shopPosts = posts
-    .filter((p) => p.shopId === shopId)
+  const counts = getMonthlyCounts(allPosts);
+  const profilePosts = allPosts
+    .filter((p) => p.shopId === profileId)
     .sort((a, b) => b.createdAt - a.createdAt);
 
-  const mapsUrl = buildGoogleMapsUrl(shop);
-  const waMsg = encodeURIComponent(`Hola ${shop.name}, los encontré en Easy Search Paysandú.`);
+  const mapsUrl = buildGoogleMapsUrl(profile);
+  const waMsg = encodeURIComponent(`Hola ${profile.name}, te contacto desde Easy Search Paysandú.`);
 
   mainFeedView.classList.add("hidden");
   publishPanel.classList.add("hidden");
   profileFormPanel.classList.add("hidden");
   shopProfileView.classList.remove("hidden");
+  shopProfileView.dataset.currentProfile = profileId;
 
   shopProfileView.innerHTML = `
     <div style="margin-bottom:10px;">
-      <button class="btn-secondary" onclick="renderFeed()">← Volver al muro principal</button>
+      <button class="btn-secondary" onclick="renderFeed()">← Volver al muro de Paysandú</button>
     </div>
 
     <section class="card profile-header-card">
       <div class="profile-title-row">
-        <h2>${escapeHtml(shop.name)}</h2>
-        <span class="activity-badge">${counts[shop.id] || 0} fotos/mes</span>
+        <h2>${escapeHtml(profile.name)}</h2>
+        <span class="activity-badge">${counts[profile.id] || 0} pub/mes</span>
       </div>
-      <span class="shop-meta">${escapeHtml(shop.category)} · ${escapeHtml(shop.address)}</span>
-      <p class="profile-bio">${escapeHtml(shop.bio || "Comercio local de Paysandú en Easy Search.")}</p>
+      <span class="shop-meta">${escapeHtml(profile.category)} · ${escapeHtml(profile.address)}</span>
+      <p class="profile-bio">${escapeHtml(profile.bio || "Perfil activo en Easy Search Paysandú.")}</p>
 
       <div class="maps-cta-banner">
-        <strong>Impulsá este comercio en Google Maps Paysandú</strong>
-        Tocá el botón amarillo para buscarlo o dejarle estrellas en Google Maps y ayudar a que más vecinos lo encuentren.
+        <strong>Visibilidad y recomendaciones en Google Maps Paysandú</strong>
+        Tocá el botón amarillo para buscar o dejar estrellas en Google Maps y ayudar a que más vecinos lo encuentren.
       </div>
 
       <div class="post-actions">
         <a class="btn-link btn-maps" href="${mapsUrl}" target="_blank" rel="noopener">
           ★ Poner estrellas en Google Maps
         </a>
-        <a class="btn-link btn-whatsapp" href="https://wa.me/${shop.whatsapp}?text=${waMsg}" target="_blank" rel="noopener">
+        <a class="btn-link btn-whatsapp" href="https://wa.me/${profile.whatsapp}?text=${waMsg}" target="_blank" rel="noopener">
           Contactar WhatsApp
         </a>
       </div>
     </section>
 
-    <h3 style="margin:12px 0 8px;font-size:0.95rem;">Publicaciones de ${escapeHtml(shop.name)} (${shopPosts.length})</h3>
-    ${shopPosts.map((p) => renderPostCard(p, shop, counts[shop.id] || 0)).join("")}
+    <h3 style="margin:12px 0 8px;font-size:0.95rem;">Publicaciones reales de ${escapeHtml(profile.name)} (${profilePosts.length})</h3>
+    ${
+      profilePosts.length
+        ? profilePosts.map((p) => renderPostCard(p, profile, counts[profile.id] || 0)).join("")
+        : `<div class="card"><p>Este perfil aún no subió publicaciones.</p></div>`
+    }
   `;
 
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (scrollToTop) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 };
 
 window.toggleComments = function (postId) {
@@ -344,38 +309,49 @@ window.toggleComments = function (postId) {
   if (box) box.classList.toggle("hidden");
 };
 
-window.submitComment = function (event, postId) {
+window.submitComment = async function (event, postId) {
   event.preventDefault();
   const input = document.getElementById(`input-comment-${postId}`);
   const text = input.value.trim();
   if (!text) return;
 
-  const shops = getShops();
-  const currentShop = shops[getCurrentShopId()];
-  const authorName = currentShop ? currentShop.name : "Usuario Paysandú";
+  const me = allProfiles[getMyProfileId()];
+  const authorName = me ? me.name : "Vecino de Paysandú";
 
-  const posts = getPosts();
-  const target = posts.find((p) => p.id === postId);
-  if (target) {
-    target.comments = target.comments || [];
-    target.comments.push({ author: authorName, text });
-    savePosts(posts);
-  }
+  await db
+    .collection("posts")
+    .doc(postId)
+    .update({
+      comments: firebase.firestore.FieldValue.arrayUnion({
+        author: authorName,
+        text,
+        createdAt: Date.now()
+      })
+    });
 
-  // Re-renderizar vista actual manteniendo abierto el hilo
-  if (!shopProfileView.classList.contains("hidden") && target) {
-    openShopProfile(target.shopId);
-  } else {
-    renderFeed();
-  }
-  const box = document.getElementById(`comments-${postId}`);
-  if (box) box.classList.remove("hidden");
+  input.value = "";
 };
 
-function readImageAsDataURL(file) {
+// ============================================================
+// 3. COMPRESIÓN AUTOMÁTICA DE IMAGEN PARA BASE DE DATOS GRATUITA
+// ============================================================
+function compressImageFile(file, maxWidth = 720, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, maxWidth / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
@@ -389,15 +365,14 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-// Eventos de navegación y formularios
+// Eventos
 btnHome.addEventListener("click", renderFeed);
 
 btnAccount.addEventListener("click", () => {
   publishPanel.classList.add("hidden");
   profileFormPanel.classList.toggle("hidden");
 
-  const shops = getShops();
-  const current = shops[getCurrentShopId()];
+  const current = allProfiles[getMyProfileId()];
   if (current) {
     document.getElementById("profName").value = current.name;
     document.getElementById("profCategory").value = current.category;
@@ -412,33 +387,44 @@ btnCancelProfile.addEventListener("click", () => {
   profileFormPanel.classList.add("hidden");
 });
 
-profileForm.addEventListener("submit", (e) => {
+profileForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const name = document.getElementById("profName").value.trim();
-  const id = getCurrentShopId() || `${slugify(name)}-${Date.now().toString().slice(-4)}`;
+  const btn = document.getElementById("btnSaveProfile");
+  btn.disabled = true;
+  btn.textContent = "Guardando...";
 
-  const shops = getShops();
-  shops[id] = {
-    id,
-    name,
-    category: document.getElementById("profCategory").value,
-    address: document.getElementById("profAddress").value.trim(),
-    whatsapp: document.getElementById("profWhatsapp").value.replace(/\D/g, ""),
-    mapsUrl: document.getElementById("profMapsUrl").value.trim(),
-    bio: document.getElementById("profBio").value.trim()
-  };
+  try {
+    const name = document.getElementById("profName").value.trim();
+    const id = getMyProfileId() || `${slugify(name)}-${Date.now().toString().slice(-4)}`;
 
-  saveShops(shops);
-  localStorage.setItem(STORAGE_CURRENT_SHOP, id);
+    const profileData = {
+      name,
+      category: document.getElementById("profCategory").value,
+      address: document.getElementById("profAddress").value.trim(),
+      whatsapp: document.getElementById("profWhatsapp").value.replace(/\D/g, ""),
+      mapsUrl: document.getElementById("profMapsUrl").value.trim(),
+      bio: document.getElementById("profBio").value.trim(),
+      updatedAt: Date.now()
+    };
 
-  profileFormPanel.classList.add("hidden");
-  updateSessionUI();
-  renderFeed();
+    await db.collection("profiles").doc(id).set(profileData, { merge: true });
+    localStorage.setItem(LOCAL_PROFILE_ID_KEY, id);
+
+    profileFormPanel.classList.add("hidden");
+    updateSessionUI();
+    renderFeed();
+  } catch (err) {
+    alert("Error al guardar el perfil. Revisá la configuración de Firebase.");
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Guardar Perfil Real";
+  }
 });
 
 btnToggleForm.addEventListener("click", () => {
-  if (!getCurrentShopId()) {
-    alert("Primero creá tu perfil de comercio para poder publicar fotos.");
+  if (!getMyProfileId()) {
+    alert("Primero creá tu perfil para que la gente de Paysandú sepa quién sos y pueda contactarte.");
     profileFormPanel.classList.remove("hidden");
     return;
   }
@@ -453,35 +439,37 @@ btnCancelForm.addEventListener("click", () => {
 
 postForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const shopId = getCurrentShopId();
+  const shopId = getMyProfileId();
   if (!shopId) return;
 
   const fileInput = document.getElementById("postImage");
   if (!fileInput.files || !fileInput.files[0]) return;
 
-  const imageData = await readImageAsDataURL(fileInput.files[0]);
-  const posts = getPosts();
+  const btn = document.getElementById("btnSubmitPost");
+  btn.disabled = true;
+  btn.textContent = "Publicando...";
 
-  posts.push({
-    id: `post-${Date.now()}`,
-    shopId,
-    text: document.getElementById("postText").value.trim(),
-    image: imageData,
-    comments: [],
-    createdAt: Date.now()
-  });
+  try {
+    const compressedImage = await compressImageFile(fileInput.files[0]);
 
-  savePosts(posts);
-  postForm.reset();
-  publishPanel.classList.add("hidden");
-  renderFeed();
+    await db.collection("posts").add({
+      shopId,
+      text: document.getElementById("postText").value.trim(),
+      image: compressedImage,
+      comments: [],
+      createdAt: Date.now()
+    });
+
+    postForm.reset();
+    publishPanel.classList.add("hidden");
+  } catch (err) {
+    alert("No se pudo publicar. Verificá tu conexión y Firebase.");
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Publicar ahora";
+  }
 });
 
 filterCategory.addEventListener("change", renderFeed);
 searchInput.addEventListener("input", renderFeed);
-
-// Arranque
-initDemoData();
-updateSessionUI();
-renderFeed();
-    
