@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Easy Search - Comercios Locales</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Easy Search</h1>
+      <span class="subtitle">Fácil de buscar · Comercios locales gratis</span>
+    </div>
+    <button id="btnToggleForm" class="btn-primary">+ Publicar</button>
+  </header>
+
+  <main class="container">
+    <!-- Buscador rápido (identidad Easy Search) -->
+    <section class="card search-box">
+      <label for="searchInput" class="sr-only">Buscar comercio, producto o rubro</label>
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="Buscá por comercio, producto, promo o rubro..."
+        autocomplete="off"
+      />
+    </section>
+
+    <!-- Panel para publicar -->
+    <section id="publishPanel" class="card publish-panel hidden">
+      <h2>Publicar en Easy Search</h2>
+      <form id="postForm">
+        <label>
+          Nombre del comercio
+          <input type="text" id="shopName" placeholder="Ej: Carnicería El Buen Corte" required />
+        </label>
+
+        <label>
+          Rubro / Categoría
+          <select id="shopCategory">
+            <option value="Gastronomía">Gastronomía</option>
+            <option value="Indumentaria">Indumentaria</option>
+            <option value="Servicios">Servicios</option>
+            <option value="Almacén">Almacén y Súper</option>
+            <option value="Otro">Otro rubro</option>
+          </select>
+        </label>
+
+        <label>
+          Descripción de la promo o producto
+          <textarea id="postText" rows="3" placeholder="Contá tu oferta, horario o novedad..." required></textarea>
+        </label>
+
+        <label>
+          Foto del producto (galería o cámara)
+          <input type="file" id="postImage" accept="image/*" required />
+        </label>
+
+        <label>
+          WhatsApp de contacto (con código de país, sin +)
+          <input type="tel" id="shopWhatsapp" placeholder="Ej: 59899123456" required />
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Publicar ahora</button>
+          <button type="button" id="btnCancelForm" class="btn-secondary">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Filtros y regla de visibilidad -->
+    <section class="filters-bar">
+      <div class="filter-group">
+        <label for="filterCategory">Rubro:</label>
+        <select id="filterCategory">
+          <option value="TODOS">Todos</option>
+          <option value="Gastronomía">Gastronomía</option>
+          <option value="Indumentaria">Indumentaria</option>
+          <option value="Servicios">Servicios</option>
+          <option value="Almacén">Almacén y Súper</option>
+          <option value="Otro">Otro rubro</option>
+        </select>
+      </div>
+      <div class="rule-badge" title="Quien publica más fotos al mes siempre aparece primero">
+        Prioridad: +fotos/mes = +visible
+      </div>
+    </section>
+
+    <!-- Ranking de actividad mensual -->
+    <section class="card ranking-box">
+      <h3>Top Activos del Mes (Últimos 30 días)</h3>
+      <ul id="rankingList" class="ranking-list"></ul>
+    </section>
+
+    <!-- Muro principal -->
+    <section id="feedContainer" class="feed-container"></section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+  </html>
+  
