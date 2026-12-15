@@ -43,13 +43,21 @@
       </p>
       <form id="profileForm">
         <label>
+          Foto de perfil o logo (opcional)
+          <input type="file" id="profPhoto" accept="image/*" />
+        </label>
+        <div id="profPhotoPreviewWrap" class="avatar-preview-wrap hidden">
+          <img id="profPhotoPreview" class="avatar-preview" alt="Vista previa de foto de perfil" />
+        </div>
+
+        <label>
           Nombre del comercio o tu nombre / oficio
           <input type="text" id="profName" placeholder="Ej: Carlos Martínez - Electricista / Herrería" required />
         </label>
 
         <label>
           Categoría principal
-          <select id="profCategory">
+          <select id="profCategory" class="native-select-hidden" aria-hidden="true" tabindex="-1">
             <option value="Trabajo y Oficios">Trabajo y Oficios</option>
             <option value="Servicios">Servicios</option>
             <option value="Gastronomía">Gastronomía</option>
@@ -57,6 +65,10 @@
             <option value="Almacén">Almacén y Súper</option>
             <option value="Otro">Otro rubro</option>
           </select>
+          <button type="button" id="profCategoryTrigger" class="app-select-btn" data-target-select="profCategory">
+            <span id="profCategoryLabel">Trabajo y Oficios</span>
+            <span>▾</span>
+          </button>
         </label>
 
         <label>
@@ -112,7 +124,7 @@
 
     <!-- Botón de Descarga APK -->
     <section class="card apk-download-box" aria-label="Descargar aplicación Android">
-      <p class="apk-download-title">📱 ¿Usás Android? Instalá Easy Search Paysandú</p>
+      <p class="apk-download-title">📲 ¿Usás Android? Instalá Easy Search Paysandú</p>
       <a
         href="https://github.com/animeuruguayou-design/Easy-search/releases/download/v1.0/Easy.Search.apk"
         download="Easy.Search.apk"
@@ -127,8 +139,8 @@
     <div id="mainFeedView">
       <section class="filters-bar">
         <div class="filter-group">
-          <label for="filterCategory">Filtrar:</label>
-          <select id="filterCategory">
+          <label for="filterCategoryTrigger">Filtrar:</label>
+          <select id="filterCategory" class="native-select-hidden" aria-hidden="true" tabindex="-1">
             <option value="TODOS">Todos</option>
             <option value="Trabajo y Oficios">Trabajo y Oficios</option>
             <option value="Servicios">Servicios</option>
@@ -137,6 +149,10 @@
             <option value="Almacén">Almacén y Súper</option>
             <option value="Otro">Otro rubro</option>
           </select>
+          <button type="button" id="filterCategoryTrigger" class="app-select-btn compact" data-target-select="filterCategory">
+            <span id="filterCategoryLabel">Todos</span>
+            <span>▾</span>
+          </button>
         </div>
         <div class="rule-badge" title="Quien publica más en los últimos 30 días tiene máxima visibilidad">
           Prioridad: +actividad/mes = +visible
@@ -156,13 +172,28 @@
     </div>
   </main>
 
+  <!-- Diálogo y selector propio de la app (reemplaza alertas y menús nativos) -->
+  <div id="appDialogBackdrop" class="app-dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle">
+    <div class="app-dialog-card">
+      <h3 id="appDialogTitle" class="app-dialog-title">Aviso</h3>
+      <p id="appDialogMessage" class="app-dialog-message"></p>
+      <div id="appDialogOptions" class="app-dialog-options hidden"></div>
+      <div id="appDialogActions" class="app-dialog-actions">
+        <button type="button" id="appDialogCancel" class="btn-secondary hidden">Cancelar</button>
+        <button type="button" id="appDialogOk" class="btn-primary">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="app.js"></script>
+  <script src="ui-enhancements.js"></script>
   <script>
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js");
     }
   </script>
 </body>
-</html>
+        </html>
+        
