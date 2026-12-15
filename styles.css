@@ -211,7 +211,7 @@ body {
   gap: 8px;
   flex-wrap: wrap;
   }
-  .btn-primary,
+.btn-primary,
 .btn-secondary {
   border: none;
   border-radius: 8px;
