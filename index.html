@@ -32,6 +32,15 @@
       />
     </section>
 
+    <!-- Acceso rápido estilo Facebook (perfiles guardados en este celular/APK) -->
+    <section id="savedAccountsBar" class="card saved-accounts-box hidden" aria-label="Perfiles guardados">
+      <div class="saved-accounts-head">
+        <strong>Ingresar rápido en este dispositivo</strong>
+        <button type="button" id="btnQuickNewAccount" class="btn-secondary">+ Crear usuario nuevo</button>
+      </div>
+      <div id="savedAccountsList" class="saved-accounts-list"></div>
+    </section>
+
     <!-- Barra de sesión activa -->
     <section id="sessionBar" class="session-bar hidden"></section>
 
@@ -53,6 +62,23 @@
         <label>
           Nombre del comercio o tu nombre / oficio
           <input type="text" id="profName" placeholder="Ej: Carlos Martínez - Electricista / Herrería" required />
+        </label>
+
+        <label>
+          Contraseña del perfil (estilo Facebook)
+          <input
+            type="password"
+            id="profPassword"
+            placeholder="Creá una contraseña (mín. 4 caracteres)"
+            minlength="4"
+            autocomplete="new-password"
+            required
+          />
+        </label>
+
+        <label class="remember-row">
+          <input type="checkbox" id="profRemember" checked />
+          Guardar usuario en este dispositivo para entrar directo en la APK
         </label>
 
         <label>
@@ -195,5 +221,5 @@
     }
   </script>
 </body>
-        </html>
-        
+      </html>
+      
