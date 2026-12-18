@@ -12,6 +12,8 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
 const LOCAL_PROFILE_ID_KEY = "easy_search_my_profile_id";
+const SAVED_ACCOUNTS_KEY = "easySearchSavedAccounts_v1";
+const ACTIVE_SESSION_KEY = "easySearchActiveSession_v1";
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 let allProfiles = {};
@@ -37,8 +39,54 @@ const rankingList = document.getElementById("rankingList");
 const filterCategory = document.getElementById("filterCategory");
 const searchInput = document.getElementById("searchInput");
 
+function notifyUser(message, title = "Easy Search Paysandú") {
+  if (typeof window.showAppAlert === "function") {
+    return window.showAppAlert(message, title);
+  }
+  alert(message);
+  return Promise.resolve(true);
+}
+
+async function hashPassword(password) {
+  const clean = String(password || "");
+  if (!window.crypto?.subtle) return "plain:" + clean;
+  const data = new TextEncoder().encode(clean);
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function syncSavedAccountToDevice(profileId, profileData, remember) {
+  try {
+    const current = JSON.parse(localStorage.getItem(SAVED_ACCOUNTS_KEY) || "[]");
+    const filtered = current.filter((acc) => acc.id !== profileId);
+    filtered.unshift({
+      id: profileId,
+      name: profileData.name,
+      passwordHash: profileData.passwordHash || "",
+      avatar: profileData.avatar || "",
+      remember: Boolean(remember),
+      updatedAt: Date.now()
+    });
+    localStorage.setItem(SAVED_ACCOUNTS_KEY, JSON.stringify(filtered.slice(0, 8)));
+    if (remember) {
+      localStorage.setItem(
+        ACTIVE_SESSION_KEY,
+        JSON.stringify({ id: profileId, name: profileData.name, remembered: true })
+      );
+    }
+  } catch (_) {}
+}
+
 function getMyProfileId() {
-  return localStorage.getItem(LOCAL_PROFILE_ID_KEY) || "";
+  const explicit = localStorage.getItem(LOCAL_PROFILE_ID_KEY);
+  if (explicit) return explicit;
+  try {
+    const session = JSON.parse(localStorage.getItem(ACTIVE_SESSION_KEY) || "null");
+    if (session?.remembered && session?.id) return session.id;
+  } catch (_) {}
+  return "";
 }
 
 function slugify(text) {
@@ -104,9 +152,12 @@ function updateSessionUI() {
   const me = allProfiles[myId];
 
   if (me) {
+    const avatarHtml = me.avatar
+      ? `<img src="${me.avatar}" alt="${escapeHtml(me.name)}" class="session-avatar" style="width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;" />`
+      : "";
     sessionBar.classList.remove("hidden");
     sessionBar.innerHTML = `
-      <span>Perfil activo: <strong>${escapeHtml(me.name)}</strong></span>
+      <span>${avatarHtml}Perfil activo: <strong>${escapeHtml(me.name)}</strong></span>
       <button class="btn-secondary" style="padding:4px 8px;font-size:0.75rem;" onclick="openShopProfile('${me.id}')">Ver mi perfil</button>
     `;
     btnAccount.textContent = "Editar Perfil";
@@ -136,14 +187,21 @@ function renderPostCard(post, profile, monthlyCount) {
     )
     .join("");
 
+  const avatarHtml = profile.avatar
+    ? `<img src="${profile.avatar}" alt="${escapeHtml(profile.name)}" class="profile-avatar" style="width:36px;height:36px;flex-shrink:0;" />`
+    : "";
+
   return `
     <article class="card">
-      <div class="post-header">
-        <div>
-          <button class="shop-link-btn" onclick="openShopProfile('${profile.id}')">
-            ${escapeHtml(profile.name)}
-          </button>
-          <span class="shop-meta">${escapeHtml(profile.category)} · ${escapeHtml(profile.address)} · ${dateLabel}</span>
+      <div class="post-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${avatarHtml}
+          <div>
+            <button class="shop-link-btn" onclick="openShopProfile('${profile.id}')">
+              ${escapeHtml(profile.name)}
+            </button>
+            <span class="shop-meta">${escapeHtml(profile.category)} · ${escapeHtml(profile.address)} · ${dateLabel}</span>
+          </div>
         </div>
         <span class="activity-badge">${monthlyCount} pub/mes</span>
       </div>
@@ -151,14 +209,14 @@ function renderPostCard(post, profile, monthlyCount) {
       <img class="post-image" src="${post.image}" alt="${escapeHtml(profile.name)}" loading="lazy" />
       <p class="post-text">${escapeHtml(post.text)}</p>
 
-      <div class="post-actions">
+      <div class="post-actions" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <button class="btn-comment-toggle" onclick="toggleComments('${post.id}')">
           Comentar (${comments.length})
         </button>
-        <a class="btn-link btn-maps" href="${mapsUrl}" target="_blank" rel="noopener">
+        <a class="btn-link btn-maps-yellow" href="${mapsUrl}" target="_blank" rel="noopener">
           ★ Estrellas Maps
         </a>
-        <a class="btn-link btn-whatsapp" href="https://wa.me/${profile.whatsapp}?text=${waMsg}" target="_blank" rel="noopener">
+        <a class="btn-link btn-whatsapp-red" href="https://wa.me/${profile.whatsapp}?text=${waMsg}" target="_blank" rel="noopener">
           WhatsApp
         </a>
       </div>
@@ -183,6 +241,11 @@ function renderFeed() {
   const selectedCategory = filterCategory.value;
   const query = searchInput.value.trim().toLowerCase();
 
+  const filterLabel = document.getElementById("filterCategoryLabel");
+  if (filterLabel && filterCategory.selectedIndex >= 0) {
+    filterLabel.textContent = filterCategory.options[filterCategory.selectedIndex].textContent;
+  }
+
   const sortedProfileIds = Object.keys(allProfiles).sort(
     (a, b) => (counts[b] || 0) - (counts[a] || 0)
   );
@@ -195,6 +258,8 @@ function renderFeed() {
       .map((id, idx) => {
         const p = allProfiles[id];
         const c = counts[id] || 0;
+        return `<li><button onclick="openShopProfile('${id}')">#${idx + 1} ${escapeHtml(p.name)} (${c}/mes)</button></li>`;
+
         return `<li><button onclick="openShopProfile('${id}')">#${idx + 1} ${escapeHtml(p.name)} (${c}/mes)</button></li>`;
       })
       .join("");
@@ -233,7 +298,8 @@ function renderFeed() {
       return renderPostCard(post, profile, counts[post.shopId] || 0);
     })
     .join("");
-  }
+}
+
 window.openShopProfile = function (profileId, scrollToTop = true) {
   const profile = allProfiles[profileId];
   if (!profile) return;
@@ -252,15 +318,22 @@ window.openShopProfile = function (profileId, scrollToTop = true) {
   shopProfileView.classList.remove("hidden");
   shopProfileView.dataset.currentProfile = profileId;
 
+  const avatarHtml = profile.avatar
+    ? `<img src="${profile.avatar}" alt="${escapeHtml(profile.name)}" class="profile-avatar" />`
+    : "";
+
   shopProfileView.innerHTML = `
     <div style="margin-bottom:10px;">
       <button class="btn-secondary" onclick="renderFeed()">← Volver al muro de Paysandú</button>
     </div>
 
     <section class="card profile-header-card">
-      <div class="profile-title-row">
-        <h2>${escapeHtml(profile.name)}</h2>
-        <span class="activity-badge">${counts[profile.id] || 0} pub/mes</span>
+      <div class="profile-header-row">
+        ${avatarHtml}
+        <div class="profile-title-row" style="flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <h2 style="margin:0;">${escapeHtml(profile.name)}</h2>
+          <span class="activity-badge">${counts[profile.id] || 0} pub/mes</span>
+        </div>
       </div>
       <span class="shop-meta">${escapeHtml(profile.category)} · ${escapeHtml(profile.address)}</span>
       <p class="profile-bio">${escapeHtml(profile.bio || "Perfil activo en Easy Search Paysandú.")}</p>
@@ -270,11 +343,11 @@ window.openShopProfile = function (profileId, scrollToTop = true) {
         Tocá el botón amarillo para buscar o dejar estrellas en Google Maps y ayudar a que más vecinos lo encuentren.
       </div>
 
-      <div class="post-actions">
-        <a class="btn-link btn-maps" href="${mapsUrl}" target="_blank" rel="noopener">
+      <div class="post-actions profile-action-row">
+        <a class="btn-link btn-maps-yellow" href="${mapsUrl}" target="_blank" rel="noopener">
           ★ Poner estrellas en Google Maps
         </a>
-        <a class="btn-link btn-whatsapp" href="https://wa.me/${profile.whatsapp}?text=${waMsg}" target="_blank" rel="noopener">
+        <a class="btn-link btn-whatsapp-red" href="https://wa.me/${profile.whatsapp}?text=${waMsg}" target="_blank" rel="noopener">
           Contactar WhatsApp
         </a>
       </div>
@@ -344,7 +417,7 @@ function compressImageFile(file, maxWidth = 720, quality = 0.72) {
 }
 
 function escapeHtml(str) {
-  return String(str)
+  return String(str || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -359,12 +432,23 @@ btnAccount.addEventListener("click", () => {
 
   const current = allProfiles[getMyProfileId()];
   if (current) {
-    document.getElementById("profName").value = current.name;
-    document.getElementById("profCategory").value = current.category;
-    document.getElementById("profAddress").value = current.address;
-    document.getElementById("profWhatsapp").value = current.whatsapp;
+    document.getElementById("profName").value = current.name || "";
+    const catSelect = document.getElementById("profCategory");
+    if (catSelect && current.category) {
+      catSelect.value = current.category;
+      const catLabel = document.getElementById("profCategoryLabel");
+      if (catLabel) catLabel.textContent = current.category;
+    }
+    document.getElementById("profAddress").value = current.address || "";
+    document.getElementById("profWhatsapp").value = current.whatsapp || "";
     document.getElementById("profMapsUrl").value = current.mapsUrl || "";
     document.getElementById("profBio").value = current.bio || "";
+    const previewImg = document.getElementById("profPhotoPreview");
+    const previewWrap = document.getElementById("profPhotoPreviewWrap");
+    if (current.avatar && previewImg && previewWrap) {
+      previewImg.src = current.avatar;
+      previewWrap.classList.remove("hidden");
+    }
   }
 });
 
@@ -380,7 +464,28 @@ profileForm.addEventListener("submit", async (e) => {
 
   try {
     const name = document.getElementById("profName").value.trim();
-    const id = getMyProfileId() || `${slugify(name)}-${Date.now().toString().slice(-4)}`;
+    const passInput = document.getElementById("profPassword");
+    const passwordRaw = passInput ? passInput.value : "";
+    const remember = Boolean(document.getElementById("profRemember")?.checked);
+    const photoInput = document.getElementById("profPhoto");
+
+    const myId = getMyProfileId();
+    const existing = allProfiles[myId];
+    const id = myId || `${slugify(name)}-${Date.now().toString().slice(-4)}`;
+
+    if (!existing && passwordRaw.length < 4) {
+      await notifyUser("Creá una contraseña de al menos 4 caracteres para tu perfil.", "Contraseña requerida");
+      return;
+    }
+
+    let avatar = existing?.avatar || localStorage.getItem("easySearchDraftAvatar") || "";
+    if (photoInput?.files?.[0]) {
+      avatar = await compressImageFile(photoInput.files[0], 320, 0.72);
+    }
+
+    const passwordHash = passwordRaw
+      ? await hashPassword(passwordRaw)
+      : existing?.passwordHash || "";
 
     const profileData = {
       name,
@@ -389,17 +494,23 @@ profileForm.addEventListener("submit", async (e) => {
       whatsapp: document.getElementById("profWhatsapp").value.replace(/\D/g, ""),
       mapsUrl: document.getElementById("profMapsUrl").value.trim(),
       bio: document.getElementById("profBio").value.trim(),
+      avatar,
+      passwordHash,
       updatedAt: Date.now()
     };
 
     await db.collection("profiles").doc(id).set(profileData, { merge: true });
-    localStorage.setItem(LOCAL_PROFILE_ID_KEY, id);
+    if (remember) {
+      localStorage.setItem(LOCAL_PROFILE_ID_KEY, id);
+    }
+    syncSavedAccountToDevice(id, profileData, remember);
 
     profileFormPanel.classList.add("hidden");
     updateSessionUI();
     renderFeed();
+    await notifyUser("Perfil guardado correctamente.", "Listo");
   } catch (err) {
-    alert("Error al guardar el perfil. Revisá Firestore y tu conexión.");
+    await notifyUser("Error al guardar el perfil. Revisá Firestore y tu conexión.", "Error");
     console.error(err);
   } finally {
     btn.disabled = false;
@@ -407,9 +518,12 @@ profileForm.addEventListener("submit", async (e) => {
   }
 });
 
-btnToggleForm.addEventListener("click", () => {
+btnToggleForm.addEventListener("click", async () => {
   if (!getMyProfileId()) {
-    alert("Primero creá tu perfil para que la gente de Paysandú sepa quién sos y pueda contactarte.");
+    await notifyUser(
+      "Primero creá tu perfil para que la gente de Paysandú sepa quién sos y pueda contactarte.",
+      "Perfil necesario"
+    );
     profileFormPanel.classList.remove("hidden");
     return;
   }
@@ -448,7 +562,7 @@ postForm.addEventListener("submit", async (e) => {
     postForm.reset();
     publishPanel.classList.add("hidden");
   } catch (err) {
-    alert("No se pudo publicar. Verificá tu conexión y Firestore.");
+    await notifyUser("No se pudo publicar. Verificá tu conexión y Firestore.", "Error");
     console.error(err);
   } finally {
     btn.disabled = false;
